@@ -1,0 +1,100 @@
+# Puts the latest code from "main" live on https://nyoto.clickurtrip.in.
+# Runs by itself after every merge to main. Can also be started by hand
+# (Actions > Deploy > Run workflow).
+#
+# To pause automatic deploys (for example around the big send):
+#   Settings > Secrets and variables > Actions > Variables > New variable
+#   Name: DEPLOY_PAUSED   Value: true
+# A deploy started by hand still runs while paused (for urgent fixes).
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-live
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: vars.DEPLOY_PAUSED != 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      SQLITE_DRIVER: builtin
+      DATA_DIR: ${{ github.workspace }}/../build-data
+      HAS_SECRETS: ${{ secrets.SSH_PRIVATE_KEY != '' && secrets.SSH_HOST != '' && secrets.SSH_USER != '' }}
+    steps:
+      - name: Check the server details are saved
+        if: env.HAS_SECRETS != 'true'
+        run: |
+          echo "::warning::Deploy skipped: add SSH_HOST, SSH_USER and SSH_PRIVATE_KEY in Settings > Secrets and variables > Actions (see DEPLOY-AUTO.md)."
+
+      - uses: actions/checkout@v5
+        if: env.HAS_SECRETS == 'true'
+
+      - uses: actions/setup-node@v5
+        if: env.HAS_SECRETS == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install and build
+        if: env.HAS_SECRETS == 'true'
+        run: |
+          npm ci --no-audit --no-fund
+          # Create the empty build database first, so parallel build workers don't race to create it.
+          npm run db:prepare
+          npm run build
+
+      - name: Pack the new version
+        if: env.HAS_SECRETS == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/bundle"
+          git archive --format=tar HEAD | tar -x -C "$RUNNER_TEMP/bundle"
+          tar -c --exclude=./cache -C .next . | (mkdir -p "$RUNNER_TEMP/bundle/.next" && tar -x -C "$RUNNER_TEMP/bundle/.next")
+          tar -czf "$RUNNER_TEMP/nyoto-bundle.tar.gz" -C "$RUNNER_TEMP/bundle" .
+          du -h "$RUNNER_TEMP/nyoto-bundle.tar.gz"
+
+      - name: Connect to the server
+        if: env.HAS_SECRETS == 'true'
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KEY_PASSWORD: ${{ secrets.SSH_KEY_PASSWORD }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT || '21098' }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          # Tidies the pasted key and unlocks it with SSH_KEY_PASSWORD (cPanel keys need one).
+          python3 scripts/ci/prepare-ssh-key.py ~/.ssh/deploy_key
+          if [ -n "$SSH_KNOWN_HOSTS" ]; then printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" > ~/.ssh/known_hosts 2>/dev/null; fi
+          cat > ~/.ssh/config <<CFG
+          Host live
+            HostName $SSH_HOST
+            Port $SSH_PORT
+            User $SSH_USER
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            ServerAliveInterval 30
+          CFG
+          ssh live 'mkdir -p ~/nyoto-deploy/incoming && echo connected'
+
+      - name: Upload and put live (backs up the database first)
+        if: env.HAS_SECRETS == 'true'
+        run: |
+          scp "$RUNNER_TEMP/nyoto-bundle.tar.gz" live:nyoto-deploy/incoming/bundle-${GITHUB_SHA}.tar.gz
+          scp scripts/server/deploy.sh live:nyoto-deploy/deploy.sh
+          ssh live "bash ~/nyoto-deploy/deploy.sh deploy ~/nyoto-deploy/incoming/bundle-${GITHUB_SHA}.tar.gz ${GITHUB_SHA}"
+
+      - name: Clean up
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

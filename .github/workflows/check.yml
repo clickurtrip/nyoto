@@ -1,0 +1,38 @@
+# Runs on every pull request. If the app does not build, the PR cannot merge.
+name: Check
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      SQLITE_DRIVER: builtin
+      DATA_DIR: ${{ github.workspace }}/../build-data
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Type check
+        run: npm run typecheck
+      - name: Build
+        # Create the empty build database first, so parallel build workers don't race to create it.
+        run: |
+          npm run db:prepare
+          npm run build
+      - name: Check the server deploy script
+        run: bash -n scripts/server/deploy.sh
