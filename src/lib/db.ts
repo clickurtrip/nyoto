@@ -32,9 +32,11 @@ function open() {
   const legacy = path.join(DATA_DIR, 'nimantran.db');
   const dbFile = fs.existsSync(legacy) && !fs.existsSync(path.join(DATA_DIR, 'nyoto.db')) ? legacy : path.join(DATA_DIR, 'nyoto.db');
   const raw = openDatabase(dbFile);
+  // Set the wait time first, so a second process opening the database at the same moment
+  // (for example parallel build workers) waits instead of failing with "database is locked".
+  raw.pragma('busy_timeout = 5000');
   raw.pragma('journal_mode = WAL');
   raw.pragma('synchronous = NORMAL');
-  raw.pragma('busy_timeout = 5000');
   raw.pragma('foreign_keys = OFF');
   raw.exec('CREATE TABLE IF NOT EXISTS _migrations (id INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL)');
   const done = new Set(raw.prepare('SELECT id FROM _migrations').all().map((r) => (r as { id: number }).id));
