@@ -10,7 +10,7 @@ import { toast } from '@/components/toast';
 import { fillMessage, rsvpChatUrl, timeAgo, whatsappUrl } from '@/lib/format';
 import { formatPhone } from '@/lib/phone';
 
-export type SendGuest = { id: string; name: string; phone: string | null; pax: number; family: boolean; token: string; sent: boolean; sentAt: number | null; opened: boolean; rsvp: 'pending' | 'yes' | 'no' | 'maybe'; asked: boolean };
+export type SendGuest = { id: string; name: string; phone: string | null; pax: number; family: boolean; token: string; sent: boolean; sentAt: number | null; opened: boolean; read: boolean; rsvp: 'pending' | 'yes' | 'no' | 'maybe'; asked: boolean };
 type Filter = 'todo' | 'quiet' | 'noreply' | 'replied' | 'nophone' | 'all';
 
 export function SendConsole({ eventId, baseUrl, waNumber, template, vars, guests, stale }: { eventId: string; baseUrl: string; waNumber: string | null; template: string; vars: { couple: string; date: string; venue: string; host: string }; guests: SendGuest[]; stale: number }) {
@@ -130,6 +130,7 @@ export function SendConsole({ eventId, baseUrl, waNumber, template, vars, guests
                 </div>
                 <div className="flex items-center gap-2">
                   {g.rsvp === 'yes' ? <Badge tone="green">Coming</Badge> : g.rsvp === 'no' ? <Badge tone="red">Can't come</Badge> : g.rsvp === 'maybe' ? <Badge tone="amber">Maybe</Badge> : g.opened ? <Badge tone="pink">Opened</Badge> : g.sent ? <Badge tone="blue">Sent</Badge> : <Badge>Not sent</Badge>}
+                  {g.read ? <Badge tone="blue">Read on WhatsApp</Badge> : null}
                 </div>
                 {waiting === g.id ? (
                   <div className="flex w-full items-center justify-end gap-2 rounded-xl bg-marigold-soft px-3 py-2 text-sm sm:w-auto">
@@ -200,7 +201,7 @@ function FocusMode({ open, onClose, queue, msgFor, mark }: { open: boolean; onCl
           <ProgressBar value={i} max={snap.length} tone="green" />
           <div>
             <div className="font-display text-3xl leading-tight text-night">{g.name}</div>
-            <div className="tabular mt-1 text-mute">{formatPhone(g.phone)} · {g.family ? 'With Family' : `${g.pax} ${g.pax === 1 ? 'person' : 'people'}`}</div>
+            <div className="tabular mt-1 text-mute">{formatPhone(g.phone)} · {g.family ? 'With Family (All)' : `${g.pax} ${g.pax === 1 ? 'person' : 'people'}`}</div>
           </div>
           <pre className="max-h-44 overflow-auto whitespace-pre-wrap rounded-xl bg-[#faf3f7] p-3 font-[inherit] text-sm text-ink">{msgFor(g)}</pre>
           {!opened ? (

@@ -3,7 +3,11 @@ import { findPreset } from './presets';
 import type { FontKey } from '../types';
 
 const KINDS: LabelKind[] = ['address', 'seat', 'table', 'tag'];
-const FONT_KEYS: FontKey[] = ['playfair', 'cormorant', 'greatvibes', 'dancing', 'poppins', 'notoserif', 'notosans'];
+const FONT_KEYS: FontKey[] = [
+  'playfair', 'cormorant', 'greatvibes', 'dancing', 'poppins', 'notoserif', 'notosans',
+  'cinzel', 'cinzeldeco', 'italiana', 'marcellus', 'playfairsc', 'cormorantsc', 'forum', 'yeseva',
+  'allura', 'alexbrush', 'pinyon', 'parisienne', 'italianno', 'tangerine', 'rouge', 'petitformal', 'playball', 'monsieur', 'imperial',
+];
 const D = DEFAULT_OPTIONS;
 
 const str = (v: unknown, max: number, d: string) => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, max) : d);
