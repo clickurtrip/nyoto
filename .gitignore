@@ -18,3 +18,8 @@ tmp
 *.log
 .DS_Store
 __MACOSX
+
+# deploy markers on the server
+.deployed-commit
+.next.new
+.next.old
