@@ -32,6 +32,7 @@ jobs:
       - name: Connect to the server
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KEY_PASSWORD: ${{ secrets.SSH_KEY_PASSWORD }}
           SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_PORT: ${{ secrets.SSH_PORT || '21098' }}
@@ -42,6 +43,8 @@ jobs:
           fi
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          # cPanel keys need a password: unlock the key here so ssh does not ask for it.
+          if [ -n "$SSH_KEY_PASSWORD" ]; then ssh-keygen -q -p -P "$SSH_KEY_PASSWORD" -N "" -f ~/.ssh/deploy_key >/dev/null; fi
           if [ -n "$SSH_KNOWN_HOSTS" ]; then printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           else ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" > ~/.ssh/known_hosts 2>/dev/null; fi
           cat > ~/.ssh/config <<CFG

@@ -23,7 +23,7 @@ Each change is checked first: every pull request is built by GitHub ("Check"). I
 1. Log in to cPanel. Open **SSH Access**, then **Manage SSH Keys**.
 2. Click **Generate a New Key**.
    - Key name: `github_deploy`
-   - Leave the password empty (GitHub cannot type a password). Click **Generate Key**, then **Go Back**.
+   - Password: cPanel requires one. Use a new password you don't use anywhere else, and keep it for Step 2. Click **Generate Key**, then **Go Back**.
 3. Under **Public Keys**, find `github_deploy` and click **Manage**, then **Authorize**. Go back.
 4. Under **Private Keys**, find `github_deploy` and click **View/Download**. Copy the whole text, from `-----BEGIN` to the last `-----` line. Keep this page open for Step 2.
 
@@ -38,6 +38,7 @@ On GitHub, open the `nyoto` repository, then **Settings** → **Secrets and vari
 | `SSH_PRIVATE_KEY` | the whole private key text from Step 1 |
 | `SSH_HOST` | your server address, the same one you use for SSH (for example `198.54.116.3`) |
 | `SSH_USER` | your cPanel username (for example `cliczyho`) |
+| `SSH_KEY_PASSWORD` | the password you gave the key in Step 1 |
 | `SSH_PORT` | `21098` (you can skip this one, 21098 is used if it is missing) |
 
 ### Step 3. Turn on auto-merge
