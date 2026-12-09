@@ -34,7 +34,7 @@ export default async function SendPage({ params }: { params: Promise<{ id: strin
   }
   const rows: SendGuest[] = guestsOf(id)
     .sort((a, b) => a.createdAt - b.createdAt || a.name.localeCompare(b.name))
-    .map((g) => ({ id: g.id, name: g.name, phone: g.phone, pax: g.pax, family: g.family, token: g.token, sent: g.sendStatus === 'sent', sentAt: g.sentAt, opened: g.openCount > 0, rsvp: g.rsvpStatus, asked: rsvpAsked(got.event, g) }));
+    .map((g) => ({ id: g.id, name: g.name, phone: g.phone, pax: g.pax, family: g.family, token: g.token, sent: g.sendStatus === 'sent', sentAt: g.sentAt, opened: g.openCount > 0, read: g.readAt != null, rsvp: g.rsvpStatus, asked: rsvpAsked(got.event, g) }));
   const wa = waStatus();
   return (
     <>

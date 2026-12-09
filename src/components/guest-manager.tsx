@@ -149,7 +149,7 @@ export function GuestManager({ eventId, cap, baseUrl, initial }: { eventId: stri
                     <td className="py-2.5 pl-4"><input type="checkbox" aria-label={`Select ${g.name}`} checked={sel.has(g.id)} onChange={(e) => { const n = new Set(sel); if (e.target.checked) n.add(g.id); else n.delete(g.id); setSel(n); }} className="size-4 accent-[#d81b60]" /></td>
                     <td className="max-w-64 py-2.5 pr-3 font-medium"><span className="line-clamp-2">{g.name}</span></td>
                     <td className="tabular py-2.5 pr-3 text-ink">{g.phone ? formatPhone(g.phone) : <Badge tone="amber"><TriangleAlert className="size-3" /> No number</Badge>}</td>
-                    <td className="tabular py-2.5 pr-3">{g.family ? <Badge tone="green">With Family</Badge> : g.pax}</td>
+                    <td className="tabular py-2.5 pr-3">{g.family ? <Badge tone="green">With Family (All)</Badge> : g.pax}</td>
                     <td className="py-2.5 pr-3 text-mute">{g.group ?? ''}</td>
                     <td className="py-2.5 pr-3">
                       <div className="flex flex-wrap gap-1">
@@ -416,7 +416,7 @@ function FileTab({ busy, commit, eventId }: { busy: boolean; commit: Commit; eve
                 <tr key={i}>
                   <td className="px-3 py-1.5">{d.name}</td>
                   <td className="tabular px-3 py-1.5">{p ? (p.ok ? formatPhone(p.phone) : <span className="text-[#a3202a]">{d.phone} ({p.reason})</span>) : <span className="text-mute">none</span>}</td>
-                  <td className="tabular px-3 py-1.5">{d.family ? 'With Family' : d.pax}</td>
+                  <td className="tabular px-3 py-1.5">{d.family ? 'With Family (All)' : d.pax}</td>
                   <td className="px-3 py-1.5 text-mute">{d.group}</td>
                 </tr>
               );
@@ -515,7 +515,7 @@ function FamilyBox({ checked, onChange }: { checked: boolean; onChange: (v: bool
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-1 size-4 accent-[#b0245f]" />
       <span>
         <span className="block text-sm font-semibold">Invite with family</span>
-        <span className="block text-xs text-mute">The card says "With Family" instead of a number, so you don't have to count.</span>
+        <span className="block text-xs text-mute">The card says "With Family (All)" instead of a number, so you don't have to count.</span>
       </span>
     </label>
   );
