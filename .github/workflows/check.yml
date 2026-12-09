@@ -30,8 +30,9 @@ jobs:
       - name: Type check
         run: npm run typecheck
       - name: Build
-        # The first build on a fresh machine can hit "SQLITE_BUSY" while it creates
-        # the empty database. A second try always passes.
-        run: npm run build || (echo "Retrying build once..." && npm run build)
+        # Create the empty build database first, so parallel build workers don't race to create it.
+        run: |
+          npm run db:prepare
+          npm run build
       - name: Check the server deploy script
         run: bash -n scripts/server/deploy.sh
