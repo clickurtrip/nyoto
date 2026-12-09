@@ -1,0 +1,20 @@
+# dependencies and build output
+node_modules
+.next
+*.tsbuildinfo
+next-env.d.ts
+
+# secrets: never commit these
+.env
+.env.*
+!.env.example
+
+# live data: database, guest photos, generated cards
+data
+data-rel
+tmp
+
+# logs and system files
+*.log
+.DS_Store
+__MACOSX
