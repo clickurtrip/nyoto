@@ -10,6 +10,10 @@ import { LiveCard } from '@/components/live-card';
 import { toast } from '@/components/toast';
 import type { FontKey, Layer } from '@/lib/types';
 
+// Same words as BG_MISSING_MESSAGE in src/lib/imaging/designs.ts (that file is server only).
+const BG_MISSING_TEXT =
+  'The card picture for this event is missing on the server, so only the text shows. Tap "Change card" and upload your card picture again. If it is the same picture, your text stays where it is.';
+
 type Design = { source: string; width: number; height: number; rev: number; layers: Layer[] };
 type Gen = { status: 'idle' | 'running' | 'done' | 'error'; done: number; total: number; error: string | null };
 
@@ -27,6 +31,8 @@ export function DesignStudio(props: {
   fonts: { key: string; label: string }[];
   tokens: { token: string; meaning: string }[];
   bgFile: string;
+  /** The server could not find the card picture (an uploaded picture that is gone). */
+  bgMissing?: boolean;
   guestVars: Record<string, Record<string, string>>;
   fontCss: string;
   families: Record<string, string>;
@@ -89,6 +95,16 @@ export function DesignStudio(props: {
   // ----- preview: the picture comes once, the text is drawn live in the browser -----
   const bgSrc = `/api/events/${eventId}/design/background?f=${encodeURIComponent(props.bgFile)}&w=1000`;
   const vars = props.guestVars[guestId] ?? props.guestVars.sample;
+  // Why the card picture is not showing, in plain words (empty when it shows).
+  const [bgErr, setBgErr] = useState(props.bgMissing ? BG_MISSING_TEXT : '');
+  useEffect(() => setBgErr(props.bgMissing ? BG_MISSING_TEXT : ''), [props.bgMissing, bgSrc]);
+  const onBgError = useCallback(() => {
+    setBgErr('The card picture did not load. Refresh the page. If it still does not show, tap "Change card" and upload your card picture again.');
+    fetch(bgSrc)
+      .then((r) => (r.ok ? null : r.json()))
+      .then((j: { error?: string } | null) => { if (j?.error) setBgErr(j.error); })
+      .catch(() => {});
+  }, [bgSrc]);
   const [exactOpen, setExactOpen] = useState(false);
 
   // ----- dragging -----
@@ -191,8 +207,15 @@ export function DesignStudio(props: {
             </Select>
           </Field>
         </div>
+        {bgErr ? (
+          <div role="alert" className="mb-3 flex flex-wrap items-start gap-2 rounded-lg bg-[#fde7e9] px-3 py-2 text-sm font-medium text-[#a3202a]">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+            <p className="min-w-0 flex-1">{bgErr}</p>
+            <Button variant="outline" onClick={() => setChangeOpen(true)}><ImageUp className="size-4" /> Upload card picture</Button>
+          </div>
+        ) : null}
         <div className="relative select-none overflow-hidden rounded-xl border border-line bg-white shadow-[var(--shadow-lift)]" ref={box} style={{ aspectRatio: `${W} / ${H}`, touchAction: 'none', cursor: 'move' }} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onPointerDown={onSurfaceDown}>
-          <LiveCard layers={layers} W={W} H={H} bg={bgSrc} vars={vars} families={props.families} fontCss={props.fontCss} />
+          <LiveCard layers={layers} W={W} H={H} bg={bgSrc} vars={vars} families={props.families} fontCss={props.fontCss} onBgError={onBgError} />
           {layers.map((l) => {
             const active = l.id === sel;
             return (

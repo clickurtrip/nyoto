@@ -49,7 +49,7 @@ const lift = (l: Layer, text: string, lines: number) => {
  * The invitation as the editor shows it: the picture, with each line of text drawn live by the browser using the
  * same fonts as the server. Moving or changing a line shows at once, with no server round trip.
  */
-export function LiveCard({ layers, W, H, bg, vars, families, fontCss }: {
+export function LiveCard({ layers, W, H, bg, vars, families, fontCss, onBgError }: {
   layers: Layer[];
   W: number;
   H: number;
@@ -57,6 +57,8 @@ export function LiveCard({ layers, W, H, bg, vars, families, fontCss }: {
   vars: Record<string, string>;
   families: Record<string, string>;
   fontCss: string;
+  /** Called when the card picture does not load. */
+  onBgError?: () => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
@@ -116,7 +118,7 @@ export function LiveCard({ layers, W, H, bg, vars, families, fontCss }: {
     <div ref={root} className="absolute inset-0 overflow-hidden">
       <style>{fontCss}</style>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={bg} alt="" className="absolute inset-0 size-full" draggable={false} />
+      <img src={bg} alt="" className="absolute inset-0 size-full" draggable={false} onError={onBgError} />
       {scale
         ? layers.map((l) => {
             const text = fill(l.text, vars).replace(/[ \t]+\n/g, '\n').trim();
