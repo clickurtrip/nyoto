@@ -206,3 +206,45 @@ export async function applyPlainBackground(eventId: string, hex: string): Promis
   const { rel, tone } = await ensurePlainBg(hex);
   return upsert(eventId, { source: 'upload', builtinKey: null, bgFile: rel, width: AI_W, height: AI_H, layers: JSON.stringify(aiLayers(AI_W, AI_H, tone)) });
 }
+
+/** Is the card picture of this design still on disk? */
+async function bgOnDisk(rel: string): Promise<boolean> {
+  try {
+    await fs.access(filePath(rel));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Makes sure the design's card picture is on the server.
+ * Built-in templates and plain colours are drawn again by themselves.
+ * An uploaded or AI picture cannot be made again: then this returns 'missing',
+ * and the family has to upload the card picture again.
+ */
+export async function ensureDesignBg(design: DesignRow): Promise<'ok' | 'restored' | 'missing'> {
+  if (await bgOnDisk(design.bgFile)) return 'ok';
+  try {
+    const tpl = /^_templates\/([a-z0-9-]+)-v\d+\.png$/.exec(design.bgFile);
+    const key = design.builtinKey ?? tpl?.[1];
+    if (key && getTemplate(key)) {
+      const rel = await ensureTemplateBg(key);
+      if (rel !== design.bgFile) db.update(designs).set({ bgFile: rel }).where(eq(designs.id, design.id)).run();
+      return 'restored';
+    }
+    const plain = /^_plain\/([0-9a-f]{6})\.jpg$/.exec(design.bgFile);
+    if (plain) {
+      await ensurePlainBg(`#${plain[1]}`);
+      return 'restored';
+    }
+  } catch (e) {
+    console.error('[design] could not redraw the card picture', design.bgFile, e);
+  }
+  console.error(`[design] card picture missing for event ${design.eventId}: ${filePath(design.bgFile)}`);
+  return 'missing';
+}
+
+/** Plain words for the family when the card picture is gone. */
+export const BG_MISSING_MESSAGE =
+  'The card picture for this event is missing on the server, so only the text shows. Tap "Change card" and upload your card picture again. If it is the same picture, your text stays where it is.';

@@ -6,7 +6,7 @@ import { db } from '@/lib/db';
 import { guests } from '@/lib/schema';
 import { guestVars, SAMPLE_GUEST } from '@/lib/tokens';
 import { fontFaceCss, fontFamilies } from '@/lib/imaging/webfonts';
-import { getDesign } from '@/lib/imaging/designs';
+import { ensureDesignBg, getDesign } from '@/lib/imaging/designs';
 import { parseLayers } from '@/lib/imaging/render';
 import { FONT_KEYS, FONTS } from '@/lib/imaging/fonts';
 import { BUILTIN_TEMPLATES } from '@/lib/imaging/templates';
@@ -21,8 +21,11 @@ export default async function DesignPage({ params }: { params: Promise<{ id: str
   const { id } = await params;
   const got = await getEventFor(id);
   if (!got) notFound();
-  const design = getDesign(id);
-  if (!design) notFound();
+  const found = getDesign(id);
+  if (!found) notFound();
+  // Puts a built-in or plain picture back if it went missing; tells the family when an uploaded one is gone.
+  const bgState = await ensureDesignBg(found);
+  const design = getDesign(id) ?? found;
   const gs = db.select({ id: guests.id, name: guests.name, pax: guests.pax, groupName: guests.groupName, family: guests.family }).from(guests).where(eq(guests.eventId, id)).limit(60).all();
   const total = db.select({ id: guests.id }).from(guests).where(eq(guests.eventId, id)).all().length;
   const vars: Record<string, Record<string, string>> = { sample: guestVars(got.event, SAMPLE_GUEST) };
@@ -33,6 +36,7 @@ export default async function DesignPage({ params }: { params: Promise<{ id: str
       design={{ source: design.source, width: design.width, height: design.height, rev: design.rev, layers: parseLayers(design.layers) }}
       sampleGuests={gs.map((g) => ({ id: g.id, name: g.name }))}
       bgFile={design.bgFile}
+      bgMissing={bgState === 'missing'}
       guestVars={vars}
       fontCss={fontFaceCss()}
       families={fontFamilies()}

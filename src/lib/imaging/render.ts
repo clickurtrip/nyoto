@@ -88,7 +88,13 @@ export async function renderCard(
     const o = await layerOverlay(l, vars, W, H);
     if (o) overlays.push(o);
   }
-  const bg = await fs.readFile(filePath(design.bgFile));
+  let bg: Buffer;
+  try {
+    bg = await fs.readFile(filePath(design.bgFile));
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') throw new Error('The card picture is missing on the server. Open Card design, tap "Change card" and upload it again.');
+    throw e;
+  }
   let img = sharp(bg).resize(W, H, { fit: 'fill' }).ensureAlpha().composite(overlays.map((o) => ({ input: o.input, raw: o.raw, left: o.left, top: o.top })));
   const flat = await img.flatten({ background: '#ffffff' }).jpeg({ quality: opts.quality ?? 86, mozjpeg: true }).toBuffer();
   if (opts.maxWidth && opts.maxWidth < W) return sharp(flat).resize({ width: opts.maxWidth }).jpeg({ quality: opts.quality ?? 82, mozjpeg: true }).toBuffer();
