@@ -85,14 +85,26 @@ jobs:
             IdentityFile ~/.ssh/deploy_key
             IdentitiesOnly yes
             ServerAliveInterval 30
+            ServerAliveCountMax 6
           CFG
           ssh live 'mkdir -p ~/nyoto-deploy/incoming && echo connected'
 
       - name: Upload and put live (backs up the database first)
         if: env.HAS_SECRETS == 'true'
         run: |
-          scp "$RUNNER_TEMP/nyoto-bundle.tar.gz" live:nyoto-deploy/incoming/bundle-${GITHUB_SHA}.tar.gz
-          scp scripts/server/deploy.sh live:nyoto-deploy/deploy.sh
+          # The shared server sometimes stalls in the middle of an upload ("server not responding").
+          # rsync --partial keeps what already arrived, so each retry carries on where the last one stopped.
+          upload() {
+            for try in 1 2 3 4 5; do
+              rsync --partial --timeout=120 -e ssh "$1" "live:$2" && return 0
+              echo "Upload of $(basename "$1") stopped (try $try of 5), trying again in $((try * 15)) seconds..."
+              sleep $((try * 15))
+            done
+            echo "::error::Could not upload to the server after 5 tries. The live site was not changed. Run Deploy again later."
+            return 1
+          }
+          upload "$RUNNER_TEMP/nyoto-bundle.tar.gz" "nyoto-deploy/incoming/bundle-${GITHUB_SHA}.tar.gz"
+          upload scripts/server/deploy.sh nyoto-deploy/deploy.sh
           ssh live "bash ~/nyoto-deploy/deploy.sh deploy ~/nyoto-deploy/incoming/bundle-${GITHUB_SHA}.tar.gz ${GITHUB_SHA}"
 
       - name: Clean up
