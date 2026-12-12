@@ -9,7 +9,7 @@ export const runtime = 'nodejs';
 
 /** The card picture without any text, for the live editor. The browser keeps it, so it is fetched once per picture. */
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
-  const g = await eventGuard(ctx.params);
+  const g = await eventGuard(ctx.params, req);
   if (g.err) return g.err;
   const design = getDesign(g.event.id);
   if (!design) return jsonError('No design yet', 404);
