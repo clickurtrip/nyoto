@@ -32,6 +32,7 @@ export function GuestManager({ eventId, cap, baseUrl, initial }: { eventId: stri
   const router = useRouter();
   const [q, setQ] = useState('');
   const [group, setGroup] = useState('');
+  const [numberFilter, setNumberFilter] = useState<'' | 'none' | 'has'>('');
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [addOpen, setAddOpen] = useState(false);
   const [edit, setEdit] = useState<GuestRow | null>(null);
@@ -39,8 +40,9 @@ export function GuestManager({ eventId, cap, baseUrl, initial }: { eventId: stri
   const groups = useMemo(() => [...new Set(initial.map((g) => g.group).filter(Boolean) as string[])].sort(), [initial]);
   const shown = useMemo(() => {
     const t = q.trim().toLowerCase();
-    return initial.filter((g) => (!group || g.group === group) && (!t || g.name.toLowerCase().includes(t) || (g.phone ?? '').includes(t.replace(/\D/g, '') || '§')));
-  }, [initial, q, group]);
+    return initial.filter((g) => (!group || g.group === group) && (numberFilter !== 'none' || !g.phone) && (numberFilter !== 'has' || !!g.phone) && (!t || g.name.toLowerCase().includes(t) || (g.phone ?? '').includes(t.replace(/\D/g, '') || '§')));
+  }, [initial, q, group, numberFilter]);
+  const noNumberCount = useMemo(() => initial.filter((g) => !g.phone).length, [initial]);
   const allShownSelected = shown.length > 0 && shown.every((g) => sel.has(g.id));
   const headcount = initial.reduce((n, g) => n + (g.family ? 0 : g.pax), 0);
 
@@ -104,6 +106,11 @@ export function GuestManager({ eventId, cap, baseUrl, initial }: { eventId: stri
                 {groups.map((g) => <option key={g} value={g}>{g}</option>)}
               </Select>
             ) : null}
+            <Select aria-label="Filter by WhatsApp number" value={numberFilter} onChange={(e) => setNumberFilter(e.target.value as '' | 'none' | 'has')} className="w-auto">
+              <option value="">All numbers</option>
+              <option value="none">No number ({noNumberCount})</option>
+              <option value="has">Has a number ({initial.length - noNumberCount})</option>
+            </Select>
             <div className="ml-auto flex items-center gap-2">
               {sel.size > 0 ? (
                 <Select aria-label="Reply question for the selected guests" value="" disabled={busy} className="w-auto"
