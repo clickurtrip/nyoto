@@ -1,7 +1,7 @@
 'use client';
 import { useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Check, ClipboardPaste, Copy, Download, FileSpreadsheet, Keyboard, Loader2, Pencil, Plus, Search, Trash2, TriangleAlert, Upload } from 'lucide-react';
+import { Check, ChevronDown, ClipboardPaste, Copy, Download, FileSpreadsheet, Keyboard, Loader2, Pencil, Plus, Search, Trash2, TriangleAlert, Upload } from 'lucide-react';
 import { api } from '@/components/api-client';
 import { Badge, Button, Card, EmptyState, Field, Input, ProgressBar, Select, inputClass } from '@/components/ui';
 import { Modal } from '@/components/modal';
@@ -95,22 +95,24 @@ export function GuestManager({ eventId, cap, baseUrl, initial }: { eventId: stri
       ) : (
         <Card>
           <div className="flex flex-wrap items-center gap-2 border-b border-line p-3 sm:p-4">
-            <label className="relative min-w-52 flex-1 sm:max-w-xs">
-              <span className="sr-only">Search guests</span>
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-mute" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or number" className={`${inputClass} pl-9`} />
-            </label>
-            {groups.length > 0 ? (
-              <Select aria-label="Filter by group" value={group} onChange={(e) => setGroup(e.target.value)} className="w-auto">
-                <option value="">All groups</option>
-                {groups.map((g) => <option key={g} value={g}>{g}</option>)}
-              </Select>
-            ) : null}
-            <Select aria-label="Filter by WhatsApp number" value={numberFilter} onChange={(e) => setNumberFilter(e.target.value as '' | 'none' | 'has')} className="w-auto">
-              <option value="">All numbers</option>
-              <option value="none">No number ({noNumberCount})</option>
-              <option value="has">Has a number ({initial.length - noNumberCount})</option>
-            </Select>
+            <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center lg:w-auto lg:flex-1">
+              <label className="relative min-w-0 sm:flex-1 lg:max-w-xs">
+                <span className="sr-only">Search guests</span>
+                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-mute" />
+                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or number" className={`${inputClass} pl-9`} />
+              </label>
+              {groups.length > 0 ? (
+                <FilterSelect label="Filter by group" value={group} onChange={setGroup}>
+                  <option value="">All groups</option>
+                  {groups.map((g) => <option key={g} value={g}>{g}</option>)}
+                </FilterSelect>
+              ) : null}
+              <FilterSelect label="Filter by WhatsApp number" value={numberFilter} onChange={(v) => setNumberFilter(v as '' | 'none' | 'has')}>
+                <option value="">All numbers</option>
+                <option value="none">No number ({noNumberCount})</option>
+                <option value="has">Has a number ({initial.length - noNumberCount})</option>
+              </FilterSelect>
+            </div>
             <div className="ml-auto flex items-center gap-2">
               {sel.size > 0 ? (
                 <Select aria-label="Reply question for the selected guests" value="" disabled={busy} className="w-auto"
@@ -181,6 +183,18 @@ export function GuestManager({ eventId, cap, baseUrl, initial }: { eventId: stri
       <AddGuestsModal open={addOpen} onClose={() => setAddOpen(false)} eventId={eventId} remaining={Math.max(0, cap - initial.length)} />
       <EditGuestModal guest={edit} onClose={() => setEdit(null)} eventId={eventId} onDelete={(id) => remove([id])} />
     </div>
+  );
+}
+
+function FilterSelect({ label, value, onChange, children }: { label: string; value: string; onChange: (v: string) => void; children: React.ReactNode }) {
+  return (
+    <label className="relative sm:w-48 sm:shrink-0">
+      <span className="sr-only">{label}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value)} className={`${inputClass} cursor-pointer appearance-none truncate pr-9`}>
+        {children}
+      </select>
+      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-mute" />
+    </label>
   );
 }
 
